@@ -1,229 +1,104 @@
-/**
-* Template Name: MyResume
-* Template URL: https://bootstrapmade.com/free-html-bootstrap-template-my-resume/
-* Updated: Jun 29 2024 with Bootstrap v5.3.3
-* Author: BootstrapMade.com
-* License: https://bootstrapmade.com/license/
-*/
+$(function () {
+  const $win = $(window), $menuBtn = $('.header-toggle');
 
-(function() {
-  "use strict";
-
-  /**
-   * Header toggle
-   */
-  const headerToggleBtn = document.querySelector('.header-toggle');
-
-  function headerToggle() {
-    document.querySelector('#header').classList.toggle('header-show');
-    headerToggleBtn.classList.toggle('bi-list');
-    headerToggleBtn.classList.toggle('bi-x');
+  // Mobile menu
+  function toggleMenu() {
+    $('#header').toggleClass('header-show');
+    $menuBtn.toggleClass('bi-list bi-x');
   }
-  headerToggleBtn.addEventListener('click', headerToggle);
+  $menuBtn.on('click', toggleMenu);
+  $('#navmenu a').on('click', function () {
+    if ($('#header').hasClass('header-show')) toggleMenu();
+  });
 
-  /**
-   * Hide mobile nav on same-page/hash links
-   */
-  document.querySelectorAll('#navmenu a').forEach(navmenu => {
-    navmenu.addEventListener('click', () => {
-      if (document.querySelector('.header-show')) {
-        headerToggle();
+  // Typing effect
+  const $typed = $('.typed');
+  if ($typed.length) {
+    const words = $typed.data('typed-items').split(',').map(w => w.trim());
+    let word = 0, length = 0, deleting = false;
+    (function type() {
+      length += deleting ? -1 : 1;
+      $typed.text(words[word].slice(0, length));
+      let delay = deleting ? 50 : 100;
+      if (!deleting && length === words[word].length) {
+        deleting = true;
+        delay = 2000;
+      } else if (deleting && length === 0) {
+        deleting = false;
+        word = (word + 1) % words.length;
       }
-    });
-
-  });
-
-  /**
-   * Toggle mobile nav dropdowns
-   */
-  document.querySelectorAll('.navmenu .toggle-dropdown').forEach(navmenu => {
-    navmenu.addEventListener('click', function(e) {
-      e.preventDefault();
-      this.parentNode.classList.toggle('active');
-      this.parentNode.nextElementSibling.classList.toggle('dropdown-active');
-      e.stopImmediatePropagation();
-    });
-  });
-
-  /**
-   * Preloader
-   */
-  const preloader = document.querySelector('#preloader');
-  if (preloader) {
-    window.addEventListener('load', () => {
-      preloader.remove();
-    });
+      setTimeout(type, delay);
+    })();
   }
 
-  /**
-   * Scroll top button
-   */
-  let scrollTop = document.querySelector('.scroll-top');
-
-  function toggleScrollTop() {
-    if (scrollTop) {
-      window.scrollY > 100 ? scrollTop.classList.add('active') : scrollTop.classList.remove('active');
-    }
-  }
-  scrollTop.addEventListener('click', (e) => {
-    e.preventDefault();
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  });
-
-  window.addEventListener('load', toggleScrollTop);
-  document.addEventListener('scroll', toggleScrollTop);
-
-  /**
-   * Animation on scroll function and init
-   */
-  function aosInit() {
-    AOS.init({
-      duration: 600,
-      easing: 'ease-in-out',
-      once: true,
-      mirror: false
-    });
-  }
-  window.addEventListener('load', aosInit);
-
-  /**
-   * Init typed.js
-   */
-  const selectTyped = document.querySelector('.typed');
-  if (selectTyped) {
-    let typed_strings = selectTyped.getAttribute('data-typed-items');
-    typed_strings = typed_strings.split(',');
-    new Typed('.typed', {
-      strings: typed_strings,
-      loop: true,
-      typeSpeed: 100,
-      backSpeed: 50,
-      backDelay: 2000
-    });
+  // True when the top of an element has scrolled into view
+  function inView($el) {
+    return $el.offset().top < $win.scrollTop() + $win.height() * 0.9;
   }
 
-  /**
-   * Initiate Pure Counter
-   */
-  new PureCounter();
-
-  /**
-   * Animate the skills items on reveal
-   */
-  let skillsAnimation = document.querySelectorAll('.skills-animation');
-  skillsAnimation.forEach((item) => {
-    new Waypoint({
-      element: item,
-      offset: '80%',
-      handler: function(direction) {
-        let progress = item.querySelectorAll('.progress .progress-bar');
-        progress.forEach(el => {
-          el.style.width = el.getAttribute('aria-valuenow') + '%';
-        });
+  // Count a number up from start to end
+  function countUp($el) {
+    $({ n: Number($el.data('purecounter-start')) }).animate(
+      { n: Number($el.data('purecounter-end')) },
+      {
+        duration: Number($el.data('purecounter-duration')) * 1000,
+        step: function () { $el.text(Math.floor(this.n)); },
+        complete: function () { $el.text($el.data('purecounter-end')); }
       }
+    );
+  }
+
+  function onScroll() {
+    // Scroll-to-top button
+    $('.scroll-top').toggleClass('active', $win.scrollTop() > 100);
+
+    // Fade-in animations (styles come from aos.css)
+    $('[data-aos]:not(.aos-animate)').each(function () {
+      if (inView($(this))) $(this).addClass('aos-animate');
     });
-  });
 
-  /**
-   * Initiate glightbox
-   */
-  const glightbox = GLightbox({
-    selector: '.glightbox'
-  });
+    // Number counters run once
+    $('.purecounter:not(.counted)').each(function () {
+      if (inView($(this))) countUp($(this).addClass('counted'));
+    });
 
-  /**
-   * Init isotope layout and filters
-   */
-  document.querySelectorAll('.isotope-layout').forEach(function(isotopeItem) {
-    let layout = isotopeItem.getAttribute('data-layout') ?? 'masonry';
-    let filter = isotopeItem.getAttribute('data-default-filter') ?? '*';
-    let sort = isotopeItem.getAttribute('data-sort') ?? 'original-order';
-
-    let initIsotope;
-    imagesLoaded(isotopeItem.querySelector('.isotope-container'), function() {
-      initIsotope = new Isotope(isotopeItem.querySelector('.isotope-container'), {
-        itemSelector: '.isotope-item',
-        layoutMode: layout,
-        filter: filter,
-        sortBy: sort
+    // Skill bars
+    $('.skills-animation').each(function () {
+      if (!inView($(this))) return;
+      $(this).find('.progress-bar').each(function () {
+        $(this).css('width', $(this).attr('aria-valuenow') + '%');
       });
     });
 
-    isotopeItem.querySelectorAll('.isotope-filters li').forEach(function(filters) {
-      filters.addEventListener('click', function() {
-        isotopeItem.querySelector('.isotope-filters .filter-active').classList.remove('filter-active');
-        this.classList.add('filter-active');
-        initIsotope.arrange({
-          filter: this.getAttribute('data-filter')
-        });
-        if (typeof aosInit === 'function') {
-          aosInit();
-        }
-      }, false);
-    });
-
-  });
-
-  /**
-   * Init swiper sliders
-   */
-  function initSwiper() {
-    document.querySelectorAll(".init-swiper").forEach(function(swiperElement) {
-      let config = JSON.parse(
-        swiperElement.querySelector(".swiper-config").innerHTML.trim()
-      );
-
-      if (swiperElement.classList.contains("swiper-tab")) {
-        initSwiperWithCustomPagination(swiperElement, config);
-      } else {
-        new Swiper(swiperElement, config);
-      }
+    // Highlight the menu link of the current section
+    const position = $win.scrollTop() + 200;
+    $('#navmenu a').each(function () {
+      const $section = $(this.hash);
+      if (!$section.length) return;
+      const top = $section.offset().top;
+      $(this).toggleClass('active', position >= top && position < top + $section.outerHeight());
     });
   }
 
-  window.addEventListener("load", initSwiper);
-
-  /**
-   * Correct scrolling position upon page load for URLs containing hash links.
-   */
-  window.addEventListener('load', function(e) {
-    if (window.location.hash) {
-      if (document.querySelector(window.location.hash)) {
-        setTimeout(() => {
-          let section = document.querySelector(window.location.hash);
-          let scrollMarginTop = getComputedStyle(section).scrollMarginTop;
-          window.scrollTo({
-            top: section.offsetTop - parseInt(scrollMarginTop),
-            behavior: 'smooth'
-          });
-        }, 100);
-      }
-    }
+  $('.scroll-top').on('click', function (e) {
+    e.preventDefault();
+    $('html, body').animate({ scrollTop: 0 }, 300);
   });
 
-  /**
-   * Navmenu Scrollspy
-   */
-  let navmenulinks = document.querySelectorAll('.navmenu a');
+  // Contact form: opens the visitor's email app with the message filled in
+  $('.php-email-form').on('submit', function (e) {
+    e.preventDefault();
+    const $form = $(this);
+    const field = name => $form.find('[name="' + name + '"]').val();
+    const to = $('.info-item p').filter((i, p) => $(p).text().includes('@')).first().text().trim();
+    const body = field('message') + '\n\nFrom: ' + field('name') + ' <' + field('email') + '>';
+    window.location.href = 'mailto:' + to +
+      '?subject=' + encodeURIComponent(field('subject')) +
+      '&body=' + encodeURIComponent(body);
+    $form.find('.sent-message').text('Your email app should open. Press send there.').addClass('d-block');
+  });
 
-  function navmenuScrollspy() {
-    navmenulinks.forEach(navmenulink => {
-      if (!navmenulink.hash) return;
-      let section = document.querySelector(navmenulink.hash);
-      if (!section) return;
-      let position = window.scrollY + 200;
-      if (position >= section.offsetTop && position <= (section.offsetTop + section.offsetHeight)) {
-        document.querySelectorAll('.navmenu a.active').forEach(link => link.classList.remove('active'));
-        navmenulink.classList.add('active');
-      } else {
-        navmenulink.classList.remove('active');
-      }
-    })
-  }
-  window.addEventListener('load', navmenuScrollspy);
-  document.addEventListener('scroll', navmenuScrollspy);
-
-})();
+  $('body').attr({ 'data-aos-duration': '600', 'data-aos-easing': 'ease-in-out' });
+  $win.on('scroll resize load', onScroll);
+  onScroll();
+});
